@@ -276,7 +276,7 @@ class TaskRunner:
             if method.implementation == "gpu_cupy":
                 if_current_block_is_on_gpu = True
 
-            if ind == len(section) - 1 and if_current_block_is_on_gpu:
+            if ind == len(section) - 1 and if_current_block_is_on_gpu and not section.is_last:
                 convert_gpu_block_to_cpu = True
 
             self.set_side_inputs(method)
