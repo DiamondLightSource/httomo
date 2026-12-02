@@ -25,31 +25,28 @@ jobs:
           environment-name: httomo
           create-args: >-
             python==3.12
-            numpy==2.4
+            numpy=2.4.*
+            cupy=14.2.*
+            "astra-toolbox>=2.5"
+            openmpi=4.1.6
+            pip
             h5py=*=*mpi_openmpi*
             mpi4py
             tomopy==1.15.3
           post-cleanup: 'all'
           init-shell: bash
 
-      - name: Install httomo libraries and httomo
+      - name: Install HTTomo and resolve companion dependencies
         run: |
-          micromamba activate httomo
-          python -m pip install --no-deps pytest pytest-cov
-          python -m pip install --no-deps tomobar
-          python -m pip install --no-deps httomolibgpu
-          python -m pip install --no-deps httomolib
-          python -m pip install --no-deps httomo-backends          
-          pip install . --no-deps
+          python -m pip install '.[cpu,gpu]' 'tomobar>=2026.4.0' 'httomo-backends>=2.0.0' \
+            pytest pytest-cov pytest-mock plumbum
+          python -m pip check
+          python -c "import h5py; assert h5py.get_config().mpi, 'Parallel HDF5 is required'"
           micromamba list
 
       - name: Generate full yaml pipelines using pipeline directives
-        run: |
-          python -m pip install pyyaml pluggy Pygments iniconfig loguru tqdm graypy hdf5plugin pytest_mock plumbum click
-          python -m pip install aiofiles pillow
-          python -m pip install "ruamel.yaml>0.18.0"
-          python ./docs/source/scripts/execute_pipelines_build.py -o ./docs/source/pipelines_full/
+        run: python ./docs/source/scripts/execute_pipelines_build.py -o ./docs/source/pipelines_full/
 
       - name: Run HTTomo framework tests
         run: |
-          pytest tests/
+          python -m pytest tests/
