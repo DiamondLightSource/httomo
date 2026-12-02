@@ -22,22 +22,25 @@
 """This script modifies a given pipeline by changing parameters in it."""
 
 import argparse
-import yaml
+from collections.abc import Mapping
+from copy import deepcopy
+from io import StringIO
+import os
+from pathlib import Path
+import stat
+import tempfile
 from typing import Union
 
+from ruamel.yaml import YAML
+from ruamel.yaml.comments import CommentedMap
 
-def get_args():
-    parser = argparse.ArgumentParser(
-        description="Script that modifies parameters in a YAML pipeline for HTTomo "
-    )
+
+def get_args(argv=None):
+    parser = argparse.ArgumentParser(description="Modify a TomoBank example pipeline.")
     parser.add_argument(
-        "-i",
-        "--input",
-        type=str,
-        default="./",
-        help="Full path to a specific pipeline that needs modification.",
+        "-i", "--input", type=Path, required=True, help="Pipeline YAML file to modify."
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def change_value_parameters_method_pipeline(
@@ -47,27 +50,66 @@ def change_value_parameters_method_pipeline(
     value: list,
     save_result: Union[None, bool] = None,
 ):
-    # changes methods parameters in the given pipeline and re-save the pipeline
-    with open(yaml_path, "r") as f:
-        conf = list(yaml.load_all(f, Loader=yaml.FullLoader))
-    opened_yaml = conf[0]
-    methods_no = len(opened_yaml)
-    methods_no_correct = len(method)
-    for i in range(methods_no):
-        method_content = opened_yaml[i]
-        method_name = method_content["method"]
-        for j in range(methods_no_correct):
-            if method[j] == method_name:
-                # change something in parameters here
-                opened_yaml[i]["parameters"][key[j]] = value[j]
-                if save_result is not None:
-                    # add save_result to the list of keys
-                    opened_yaml[i]["save_result"] = save_result
+    """Update matching methods while preserving comments, quotes and YAML tags.
 
-    with open(yaml_path, "w") as file_descriptor:
-        yaml.dump(
-            opened_yaml, file_descriptor, default_flow_style=False, sort_keys=False
+    Require one nonempty pipeline document and all requested method names.
+    Validate and serialise every change before atomically replacing the file.
+    """
+    if not method or not (len(method) == len(key) == len(value)):
+        raise ValueError("method, key and value must be nonempty lists of equal length")
+    if any(not isinstance(name, str) or not name for name in [*method, *key]):
+        raise ValueError("Method names and parameter keys must be nonempty strings")
+    if save_result is not None and not isinstance(save_result, bool):
+        raise ValueError("save_result must be a boolean or None")
+
+    path = Path(yaml_path)
+    yaml = YAML(typ="rt")
+    yaml.preserve_quotes = True
+    documents = list(yaml.load_all(path.read_text(encoding="utf-8")))
+    if len(documents) != 1:
+        raise ValueError("Expected exactly one YAML pipeline document")
+    pipeline = documents[0]
+    if not isinstance(pipeline, list) or not pipeline:
+        raise ValueError("Expected a nonempty list of pipeline methods")
+    for step in pipeline:
+        if not isinstance(step, Mapping) or not isinstance(step.get("method"), str):
+            raise ValueError("Each pipeline step must contain a method name")
+    missing = set(method) - {step["method"] for step in pipeline}
+    if missing:
+        raise ValueError(
+            f"Requested methods not found in pipeline: {', '.join(sorted(missing))}"
         )
+
+    for step in pipeline:
+        if step["method"] not in method:
+            continue
+        parameters = step.get("parameters")
+        if parameters is None:
+            parameters = step["parameters"] = CommentedMap()
+        if not isinstance(parameters, Mapping):
+            raise ValueError(
+                f"Parameters for {step['method']} must be a mapping or null"
+            )
+        for name, parameter, replacement in zip(method, key, value, strict=True):
+            if step["method"] == name:
+                parameters[parameter] = deepcopy(replacement)
+        if save_result is not None:
+            step["save_result"] = save_result
+
+    buffer = StringIO()
+    yaml.dump(pipeline, buffer)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        ) as stream:
+            temporary = Path(stream.name)
+            stream.write(buffer.getvalue())
+        temporary.chmod(stat.S_IMODE(path.stat().st_mode))
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
