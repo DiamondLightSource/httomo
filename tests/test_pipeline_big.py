@@ -190,13 +190,16 @@ def test_pipe_FBP3d_tomobar_k11_38731_in_disk(
             "standard_tomo",
             "standard_tomo",
             "standard_tomo",
+            "standard_tomo",
         ],
         key=[
+            "preview",
             "data_path",
             "image_key_path",
             "rotation_angles",
         ],
         value=[
+            {"detector_y": {"start": 500, "stop": 1000}},
             "/entry/imaging/data",
             "/entry/instrument/imaging/image_key",
             {"data_path": "/entry/imaging_sum/gts_cs_theta"},
