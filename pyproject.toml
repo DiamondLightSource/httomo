@@ -42,7 +42,7 @@ dependencies = [
     "numpy>=2.4,<3",
     "hdf5plugin",
     "pillow",
-    "httomo-backends>=2.0.0",
+    "httomo-backends>=1.2.0",
     "loguru",
     "mpi4py",
     "pyyaml",
