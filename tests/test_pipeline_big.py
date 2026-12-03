@@ -519,18 +519,21 @@ def test_pipe_360deg_paganin_FBP3d_tomobar_i13_179623_preview(
             "find_center_360",
             "paganin_filter",
             "paganin_filter",
+            "FBP3d_tomobar",
         ],
         key=[
             "preview",
             "ind",
             "energy",
             "ratio_delta_beta",
+            "recon_mask_radius",
         ],
         value=[
             {"detector_y": {"start": 900, "stop": 1200}},
             "mid",
             15.0,
-            200,
+            10,
+            0.9,
         ],
     )
 
