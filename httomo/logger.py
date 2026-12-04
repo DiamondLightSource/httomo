@@ -29,7 +29,7 @@ def _configure_reconstruction_logging():
         for handler in backend_logger.handlers
     ):
         backend_logger.addHandler(_ReconstructionLogHandler())
-    backend_logger.setLevel(logging.INFO)
+    backend_logger.setLevel(logging.DEBUG)
 
 
 def setup_logger(out_path: Path):

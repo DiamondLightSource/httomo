@@ -308,7 +308,7 @@ def test_pipe_LPRec3d_tomobar_i12_119647_preview(
         method=[
             "standard_tomo",
             "remove_all_stripe",
-            "LPRec3d_tomobar",            
+            "LPRec3d_tomobar",
         ],
         key=[
             "preview",
