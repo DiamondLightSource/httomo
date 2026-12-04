@@ -12,22 +12,34 @@ from httomo import globals
 class _ReconstructionLogHandler(logging.Handler):
     """Forward backend reconstruction messages to HTTomo's sinks on rank zero."""
 
+    def __init__(self):
+        super().__init__()
+        self.padding_logged = False
+
     def emit(self, record):
         if MPI.COMM_WORLD.rank != 0:
+            return
+        message = record.getMessage()
+        if message.startswith("Detector padding:"):
+            if self.padding_logged:
+                return
+            self.padding_logged = True
+            logger.debug(message)
             return
         try:
             level = logger.level(record.levelname).name
         except ValueError:
             level = record.levelno
-        logger.log(level, record.getMessage())
+        logger.log(level, message)
 
 
 def _configure_reconstruction_logging():
     backend_logger = logging.getLogger("httomolibgpu.recon.algorithm")
-    if not any(
-        isinstance(handler, _ReconstructionLogHandler)
-        for handler in backend_logger.handlers
-    ):
+    for handler in backend_logger.handlers:
+        if isinstance(handler, _ReconstructionLogHandler):
+            handler.padding_logged = False
+            break
+    else:
         backend_logger.addHandler(_ReconstructionLogHandler())
     backend_logger.setLevel(logging.DEBUG)
 
