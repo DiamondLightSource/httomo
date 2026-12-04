@@ -190,13 +190,16 @@ def test_pipe_FBP3d_tomobar_k11_38731_in_disk(
             "standard_tomo",
             "standard_tomo",
             "standard_tomo",
+            "standard_tomo",
         ],
         key=[
+            "preview",
             "data_path",
             "image_key_path",
             "rotation_angles",
         ],
         value=[
+            {"detector_y": {"start": 500, "stop": 1000}},
             "/entry/imaging/data",
             "/entry/instrument/imaging/image_key",
             {"data_path": "/entry/imaging_sum/gts_cs_theta"},
@@ -305,14 +308,17 @@ def test_pipe_LPRec3d_tomobar_i12_119647_preview(
         method=[
             "standard_tomo",
             "remove_all_stripe",
+            "LPRec3d_tomobar",
         ],
         key=[
             "preview",
             "normalize",
+            "recon_mask_radius",
         ],
         value=[
             {"detector_y": {"start": 900, "stop": 1200}},
             True,
+            0.9,
         ],
     )
 
@@ -516,18 +522,21 @@ def test_pipe_360deg_paganin_FBP3d_tomobar_i13_179623_preview(
             "find_center_360",
             "paganin_filter",
             "paganin_filter",
+            "FBP3d_tomobar",
         ],
         key=[
             "preview",
             "ind",
             "energy",
             "ratio_delta_beta",
+            "recon_mask_radius",
         ],
         value=[
             {"detector_y": {"start": 900, "stop": 1200}},
             "mid",
             15.0,
-            200,
+            10,
+            0.9,
         ],
     )
 
