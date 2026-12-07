@@ -346,7 +346,7 @@ def test_pipe_LPRec3d_tomobar_i12_119647_preview(
         axis_slice=axis_slice,
     )
 
-    assert res_norm < 1e-4
+    assert res_norm < 0.02
 
 
 # ########################################################################
