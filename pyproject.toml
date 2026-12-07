@@ -46,6 +46,7 @@ dependencies = [
     "loguru",
     "mpi4py",
     "pyyaml",
+    "ruamel.yaml>=0.18",
     "tqdm",
     "graypy"
 ]

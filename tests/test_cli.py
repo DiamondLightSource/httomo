@@ -303,3 +303,146 @@ def test_cli_recon_filename_stem_flag(
             ["run", standard_data, standard_loader, output_folder],
         )
         assert httomo.globals.RECON_FILENAME_STEM is None
+
+
+def test_saved_pipeline_preserves_comments_and_adds_defaults(
+    mocker, monkeypatch, tmp_path
+):
+    from ruamel.yaml import YAML
+
+    source = """# Pipeline description
+- method: remove_outlier  # Method explanation
+  module_path: tomopy.misc.corr
+  parameters:  # Parameter explanation
+    # This threshold is specific to the sample.
+    dif: 0.1  # Keep the configured threshold
+    size: &window 3  # Window explanation
+    other_size: *window  # Alias explanation
+    label: "value#with-hash"  # Quoted hash explanation
+# End of pipeline
+"""
+    pipeline = tmp_path / "pipeline.yaml"
+    pipeline.write_text(source)
+    output = tmp_path / "output"
+    monkeypatch.setattr(httomo.globals, "run_out_dir", output)
+    mocker.patch(
+        "httomo.cli._get_template_yaml_conf",
+        return_value=[
+            {"parameters": {"dif": 10.0, "size": 5, "axis": "auto", "extra": None}}
+        ],
+    )
+
+    initialise_output_dir_copy_files_inject_defaults(pipeline, False)
+
+    saved = (output / pipeline.name).read_text()
+    for line in source.splitlines():
+        if "#" in line:
+            assert line[line.rindex("#") :] in saved
+    assert 'label: "value#with-hash"' in saved
+    assert "&window" in saved and "*window" in saved
+    assert saved.startswith(f"# Created with HTTomo version {__version__}\n")
+    parameters = YAML(typ="safe").load(saved)[0]["parameters"]
+    assert parameters["dif"] == 0.1
+    assert parameters["size"] == 3
+    assert parameters["axis"] == "auto"
+    assert parameters["extra"] is None
+    assert list(parameters)[-2:] == ["axis", "extra"]
+    assert pipeline.read_text() == source
+
+
+@pytest.mark.parametrize(
+    "tagged_value",
+    [
+        "!Sweep [1, 2, 3]",
+        "!SweepRange {start: 1, stop: 4, step: 1}",
+    ],
+)
+def test_saved_sweep_preserves_tags_and_comments(
+    mocker, monkeypatch, tmp_path, tagged_value
+):
+    from httomo.ui_layer import yaml_loader
+
+    pipeline = tmp_path / "sweep.yaml"
+    pipeline.write_text(
+        "# Sweep description\n"
+        "- method: remove_outlier\n"
+        "  module_path: tomopy.misc.corr\n"
+        "  parameters:\n"
+        f"    dif: {tagged_value}  # Sweep explanation\n"
+        "    size: 3\n"
+    )
+    output = tmp_path / "output"
+    monkeypatch.setattr(httomo.globals, "run_out_dir", output)
+    inject = mocker.patch("httomo.cli._substitute_omitted_default_values")
+
+    initialise_output_dir_copy_files_inject_defaults(pipeline, True)
+
+    saved_path = output / pipeline.name
+    saved = saved_path.read_text()
+    assert "# Sweep description" in saved
+    assert "# Sweep explanation" in saved
+    assert tagged_value.split()[0] in saved
+    assert yaml_loader(saved_path)[0]["parameters"]["dif"] == (1, 2, 3)
+    inject.assert_not_called()
+
+
+@pytest.mark.parametrize("parameters", ["", "  parameters: null\n"])
+def test_saved_pipeline_injects_defaults_without_parameters(
+    mocker, monkeypatch, tmp_path, parameters
+):
+    from ruamel.yaml import YAML
+
+    pipeline = tmp_path / "pipeline.yaml"
+    pipeline.write_text(
+        "# Default parameters\n"
+        "- method: remove_outlier\n"
+        "  module_path: tomopy.misc.corr\n" + parameters
+    )
+    output = tmp_path / "output"
+    monkeypatch.setattr(httomo.globals, "run_out_dir", output)
+    mocker.patch(
+        "httomo.cli._get_template_yaml_conf",
+        return_value=[{"parameters": {"dif": 0.1, "size": 3}}],
+    )
+
+    initialise_output_dir_copy_files_inject_defaults(pipeline, False)
+
+    saved = (output / pipeline.name).read_text()
+    assert "# Default parameters" in saved
+    assert YAML(typ="safe").load(saved)[0]["parameters"] == {"dif": 0.1, "size": 3}
+
+
+def test_saved_pipeline_preserves_comments_when_injecting_distortion_coefficients(
+    mocker, monkeypatch, tmp_path
+):
+    from ruamel.yaml import YAML
+
+    coefficients = tmp_path / "coefficients.txt"
+    coefficients.write_text(
+        "xcenter = 10.0\nycenter = 20.0\nfactor0 = 1.0\nfactor1 = 0.01\n"
+    )
+    pipeline = tmp_path / "pipeline.yaml"
+    pipeline.write_text(
+        "# Distortion calibration\n"
+        "- method: distortion_correction_proj_discorpy\n"
+        "  module_path: httomolibgpu.prep.alignment\n"
+        "  parameters:\n"
+        f"    metadata_path: {coefficients}  # Calibration file\n"
+    )
+    output = tmp_path / "output"
+    monkeypatch.setattr(httomo.globals, "run_out_dir", output)
+    mocker.patch(
+        "httomo.cli._get_template_yaml_conf",
+        return_value=[{"parameters": {"metadata_path": None, "order": 1}}],
+    )
+
+    initialise_output_dir_copy_files_inject_defaults(pipeline, False)
+
+    saved = (output / pipeline.name).read_text()
+    assert "# Distortion calibration" in saved
+    assert "# Calibration file" in saved
+    parameters = YAML(typ="safe").load(saved)[0]["parameters"]
+    assert parameters["metadata_path"] is None
+    assert parameters["xcenter"] == 10.0
+    assert parameters["ycenter"] == 20.0
+    assert parameters["list_fact"] == [1.0, 0.01]
