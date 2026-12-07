@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: bash -l {0}
+        shell: bash -leo pipefail {0}
     steps:
       - name: Checkout repository code
         uses: actions/checkout@v5
@@ -23,16 +23,19 @@ jobs:
         uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: httomo
+          # The action parses these arguments directly; MatchSpecs must be unquoted.
           create-args: >-
             python==3.12
             numpy=2.4.*
             cupy=14.2.*
-            "astra-toolbox>=2.5"
+            astra-toolbox>=2.5
             openmpi=4.1.6
             pip
             h5py=*=*mpi_openmpi*
             mpi4py
             tomopy==1.15.3
+          # Login Bash activates the environment; no custom run-shell is used.
+          generate-run-shell: false
           post-cleanup: 'all'
           init-shell: bash
 
