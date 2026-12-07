@@ -5,13 +5,11 @@ from pathlib import Path, PurePath
 import sys
 from typing import List, Optional, TextIO, Union, Any, Literal
 
-import yaml
+from ruamel.yaml import YAML
 
 import click
 import h5py
-import shutil
 from mpi4py import MPI
-from loguru import logger
 
 import httomo.globals
 from httomo.cli_utils import is_sweep_pipeline
@@ -446,7 +444,7 @@ def initialise_output_dir_copy_files_inject_defaults(
     - creates output folder
     - if distortion coefficient file is provided copies all parameters to yaml pipeline
     - injects omitted default parameters into the pipeline file
-    - copies the YAML or JSON pipeline file
+    - saves the YAML pipeline with its original comments, or the JSON string
     """
     try:
         Path.mkdir(httomo.globals.run_out_dir, parents=True, exist_ok=True)
@@ -456,26 +454,18 @@ def initialise_output_dir_copy_files_inject_defaults(
 
     # If pipeline is a file path, copy it to output directory
     if isinstance(pipeline, Path):
-        pipeline_conf = yaml_loader(pipeline)
+        archive_yaml = YAML(typ="rt", pure=True)
+        archive_yaml.preserve_quotes = True
+        with pipeline.open() as stream:
+            pipeline_conf = archive_yaml.load(stream)
         _inject_distortion_coeff_values_into_method(pipeline_conf)
-        path_to_pipeline = pipeline
         path_to_saved_pipeline = Path(httomo.globals.run_out_dir) / pipeline.name
-        # if does_contain_sweep do not inject default parameters due to issue around "sweep" aliases in yaml
+        # Keep sweep pipelines unexpanded when archiving.
         if not does_contain_sweep:
-            path_to_pipeline = path_to_saved_pipeline
-            pipeline_updated = _substitute_omitted_default_values(pipeline_conf)
-            with open(path_to_saved_pipeline, "w") as file_descriptor:
-                yaml.dump(
-                    pipeline_updated,
-                    file_descriptor,
-                    default_flow_style=False,
-                    sort_keys=False,
-                )
-        with open(path_to_pipeline, "r") as input:
-            pipeline_contents = input.read()
+            _substitute_omitted_default_values(pipeline_conf)
         with open(path_to_saved_pipeline, "w") as output:
             output.write(f"# Created with HTTomo version {__version__}\n")
-            output.write(pipeline_contents)
+            archive_yaml.dump(pipeline_conf, output)
     # If pipeline is a JSON string, write it to a file in the output directory
     else:
         with open(httomo.globals.run_out_dir / "pipeline.json", "w") as f:
@@ -486,15 +476,13 @@ def _substitute_omitted_default_values(
     pipeline_conf: PipelineConfig,
 ) -> PipelineConfig:
     templates_conf = _get_template_yaml_conf(pipeline_conf)
-    for i, (method, template) in enumerate(zip(pipeline_conf, templates_conf)):
+    for method, template in zip(pipeline_conf, templates_conf):
         template_param_dict = template["parameters"]
-        method_params = set(method.get("parameters", {}).keys())
-        template_params = set(template_param_dict.keys())
-        omitted_params = template_params - method_params
-
-        for param in omitted_params:
-            # insert ommited parameter into the pipeline
-            pipeline_conf[i]["parameters"][param] = template["parameters"][param]
+        if method.get("parameters") is None:
+            method["parameters"] = {}
+        for param, value in template_param_dict.items():
+            # Preserve configured values and append defaults in template order.
+            method["parameters"].setdefault(param, value)
     return pipeline_conf
 
 
