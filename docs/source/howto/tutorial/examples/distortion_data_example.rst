@@ -47,6 +47,8 @@ or copy the pipeline below into a file with that name.
 
 .. dropdown:: GPU pipeline for the distortion-correction dataset
 
+   :download:`Download this pipeline <../../../pipelines_full/distortion_correction_data.yaml>`
+
    .. literalinclude:: ../../../pipelines_full/distortion_correction_data.yaml
       :language: yaml
 

@@ -17,7 +17,7 @@ Download the data and pipeline
 ------------------------------
 
 Create an empty working directory and download the test dataset and CPU
-pipeline from the current HTTomo version:
+data from the current HTTomo version:
 
 .. code-block:: console
 
@@ -25,8 +25,11 @@ pipeline from the current HTTomo version:
    $ cd httomo-quickstart
    $ curl -L -O \
        https://raw.githubusercontent.com/DiamondLightSource/httomo/main/tests/test_data/tomo_standard.nxs
-   $ curl -L -O \
-       https://raw.githubusercontent.com/DiamondLightSource/httomo/main/docs/source/pipelines_full/tomopy_gridrec.yaml
+
+Download :download:`tomopy_gridrec.yaml <../pipelines_full/tomopy_gridrec.yaml>`
+from this documentation build and save it in ``httomo-quickstart``. Full
+pipelines are generated during documentation builds; use this download rather
+than a raw GitHub URL for a generated file.
 
 The `tomo_standard.nxs test dataset
 <https://github.com/DiamondLightSource/httomo/blob/main/tests/test_data/tomo_standard.nxs>`_

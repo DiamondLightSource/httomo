@@ -75,7 +75,7 @@ To use automatic centering:
     id: centering
     side_outputs:
       cor: centre_of_rotation
-  - method: FBP
+  - method: FBP3d_tomobar
     module_path: httomolibgpu.recon.algorithm
     parameters:
       center: ${{centering.side_outputs.centre_of_rotation}}

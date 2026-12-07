@@ -54,6 +54,8 @@ Copy the following pipeline into a file named
 
 .. dropdown:: LPRec3d GPU pipeline for the sandstone dataset
 
+   :download:`Download this pipeline <../../../pipelines_full/LPRec3d_tomobar.yaml>`
+
    .. literalinclude:: ../../../pipelines_full/LPRec3d_tomobar.yaml
       :language: yaml
 

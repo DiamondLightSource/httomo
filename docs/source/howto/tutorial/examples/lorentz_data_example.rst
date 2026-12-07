@@ -39,6 +39,8 @@ This pipeline uses TomoPy on the CPU, so TomoPy must be installed. See
 
 .. dropdown:: Standard 180 degrees pipeline using TomoPy (CPU) for tomo_00088.h5 dataset
 
+    :download:`Download this pipeline <../../../pipelines_full/tomopy_tomobank.yaml>`
+
     .. literalinclude:: ../../../pipelines_full/tomopy_tomobank.yaml
         :language: yaml
 
@@ -50,6 +52,8 @@ GPU-accelerated libraries. This can significantly reduce processing time for
 suitable pipelines. Run the pipeline below in the same way as the CPU example.
 
 .. dropdown:: GPU-enabled processing for tomo_00088.h5 dataset
+
+    :download:`Download this pipeline <../../../pipelines_full/FBP3d_tomobar_tomobank.yaml>`
 
     .. literalinclude:: ../../../pipelines_full/FBP3d_tomobar_tomobank.yaml
         :language: yaml

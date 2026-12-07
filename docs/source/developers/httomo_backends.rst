@@ -200,12 +200,14 @@ For HTTomolibGPU, use:
 
 .. code-block:: console
 
-   $ python httomo_backends/scripts/yaml_templates_generator.py \
+   $ python -m httomo_backends.scripts.yaml_templates_generator --supported-only \
        -i httomo_backends/methods_database/packages/backends/httomolibgpu/httomolibgpu_modules.yaml \
        -o httomo_backends/yaml_templates/httomolibgpu
 
 Use the equivalent ``httomolib`` or ``tomopy`` paths for another backend. The
-backend package must be installed in the active environment.
+backend package must be installed in the active environment. ``--supported-only``
+restricts output to registered methods; registration therefore precedes generation.
+A public library method alone is not sufficient to make it supported by HTTomo.
 
 The expected file for the example is:
 
@@ -256,10 +258,14 @@ Run the method-database tests and the relevant backend tests:
 
 .. code-block:: console
 
-   $ pytest tests/test_method_query.py
-   $ pytest tests/test_httomolibgpu.py
+   $ python -m httomo_backends.scripts.validate_database
+   $ python -m httomo_backends.scripts.validate_api --package httomolibgpu
+   $ python -m pytest tests_cpu/ tests/test_method_query.py
+   $ python -m pytest tests/httomolibgpu/test_prep_stripe.py
 
-GPU memory tests require a suitable GPU environment. Test any new supporting
+The database validator and ``tests_cpu`` run without processing libraries. The
+API validator imports the selected installed library but does not execute GPU
+kernels. Tests under ``tests/httomolibgpu`` require a suitable GPU environment. Test any new supporting
 function directly, including boundary shapes and parameters that maximise its
 memory or padding requirement.
 
@@ -287,7 +293,7 @@ A method is ready for HTTomo users when all of the following are true:
 * the backend function is released and importable;
 * its runtime metadata and any supporting functions are tested;
 * its generated YAML template is present and correct;
-* a representative pipeline passes ``httomo check``; and
+* a representative pipeline passes ``httomo check`` and a small execution test; and
 * the compatible ``httomo-backends`` version is available to HTTomo.
 
 Common mistakes
