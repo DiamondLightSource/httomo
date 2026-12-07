@@ -70,8 +70,8 @@ GPU methods define ``memory_gpu``. CPU methods use ``memory_gpu: None``.
          save_result_default: false
          padding: false
          memory_gpu:
-           multiplier: 3.0
-           method: direct
+           multiplier: None
+           method: module
 
 Do not leave ``memory_gpu`` unset for a GPU method. HTTomo does not apply a
 method-specific block-size constraint when this metadata is absent.

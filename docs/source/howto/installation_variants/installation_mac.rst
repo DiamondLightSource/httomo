@@ -30,7 +30,7 @@ everything below runs emulated under Rosetta and is significantly slower:
 
 2. Create the environment
 
-HTTomo requires Python 3.12 or later and NumPy 2.4. CuPy and
+HTTomo requires Python 3.12 or later and NumPy >=2.4,<3. CuPy and
 ``httomolibgpu`` are not installed because they require an NVIDIA CUDA GPU.
 
 ``mpi4py`` is required even for a single-process run because HTTomo imports
@@ -39,12 +39,12 @@ HTTomo requires Python 3.12 or later and NumPy 2.4. CuPy and
 .. code-block:: console
 
    $ conda create --name httomo --channel conda-forge \
-       python=3.12 "numpy==2.4.*" \
+       python=3.12 "numpy>=2.4,<3" \
        mpi4py openmpi==4.1.6 "h5py=*=mpi_openmpi*" \
        tomopy==1.15.3 astra-toolbox \
        aiofiles click graypy loguru nvtx pillow pyyaml \
        scikit-image scipy tqdm hdf5plugin pywavelets \
-       compilers llvm-openmp pip
+       compilers llvm-openmp pip ruamel.yaml
    $ conda activate httomo
 
 NumPy 2.x is required by the current HTTomo implementation. In particular,
@@ -79,7 +79,7 @@ Confirm the Python and NumPy versions and verify that parallel HDF5 is enabled:
    $ python -c "import h5py; print('Parallel HDF5:', h5py.get_config().mpi)"
    $ python -m httomo --help
 
-The first command should report Python 3.12 or later and NumPy 2.4.x. The
+The first command should report Python 3.12 or later and a NumPy 2.x version of 2.4 or newer. The
 second command should print ``Parallel HDF5: True``.
 
 Developers who need to run the source test suite should follow

@@ -24,38 +24,57 @@ and yaml_pipelines_generator script available also in httomo-backends.
 """
 
 import argparse
-import os
-import glob
+from pathlib import Path
+
 import httomo_backends
 from httomo_backends.scripts.yaml_pipelines_generator import yaml_pipelines_generator
 
 
-def get_args():
+def get_args(argv=None):
     parser = argparse.ArgumentParser(
-        description="Script that generates YAML pipelines for HTTomo "
-        "using YAML templates from httomo-backends."
+        description="Generate HTTomo pipelines from installed backend templates."
     )
     parser.add_argument(
         "-o",
         "--output",
-        type=str,
-        default="./",
-        help="Full path to the output pipelines folder.",
+        type=Path,
+        default=Path("."),
+        help="Output directory for generated pipelines.",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
+
+
+def generate_pipelines(output, backend_root=None):
+    """Generate every packaged directive, failing if the catalogue is absent."""
+    backend_root = (
+        Path(backend_root)
+        if backend_root is not None
+        else Path(httomo_backends.__file__).parent
+    )
+    directives_dir = backend_root / "pipelines_full"
+    if not directives_dir.is_dir():
+        raise FileNotFoundError(
+            f"Backend directives directory not found: {directives_dir}"
+        )
+    directives = sorted(
+        path for path in directives_dir.glob("*.yaml") if path.is_file()
+    )
+    if not directives:
+        raise ValueError(f"No pipeline directives found in {directives_dir}")
+    outputs = [path.stem.removesuffix("_directive") + ".yaml" for path in directives]
+    if len(set(outputs)) != len(outputs):
+        raise ValueError("Pipeline directive filenames would overwrite the same output")
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    for directive, name in zip(directives, outputs, strict=True):
+        result = yaml_pipelines_generator(
+            str(directive), str(backend_root), str(output / name)
+        )
+        if result != 0:
+            raise RuntimeError(f"Pipeline generation failed for {directive}: {result}")
+        print(f"{name} has been generated.")
+    return len(directives)
 
 
 if __name__ == "__main__":
-    path_to_httomobackends = os.path.dirname(httomo_backends.__file__)
-    args = get_args()
-    path_to_httomo_pipelines = args.output
-    pipelines_folder = path_to_httomobackends + "/pipelines_full/"
-    # loop over all pipeline directive files and running the generator
-    for filepath in glob.iglob(pipelines_folder + "*.yaml"):
-        basename = os.path.basename(filepath)
-        outputfile_name = os.path.normpath(basename.replace(r"_directive", r""))
-        yaml_pipelines_generator(
-            filepath, path_to_httomobackends, path_to_httomo_pipelines + outputfile_name
-        )
-        message_str = f"{outputfile_name} has been generated."
-        print(message_str)
+    generate_pipelines(get_args().output)

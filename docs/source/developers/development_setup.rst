@@ -113,8 +113,8 @@ and build with warnings treated as errors:
 
    $ micromamba create --file docs/source/doc-conda-requirements.yml
    $ micromamba activate httomo-docs
-   $ python -m pip install --no-deps \
-       -r docs/source/doc-pip-requirements.txt
+   $ python -m pip install -r docs/source/doc-pip-requirements.txt
+   $ python -m pip check
    $ python docs/source/scripts/execute_pipelines_build.py \
        --output docs/source/pipelines_full/
    $ sphinx-build -W --keep-going -a -E -b html \

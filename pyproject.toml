@@ -38,10 +38,11 @@ requires-python = ">=3.12"
 dynamic = ["version"]
 dependencies = [
     "click",
-    "cupy==14.2.*",
-    "numpy==2.4.*",
+    "cupy>=14.2",
+    "numpy>=2.4,<3",
     "hdf5plugin",
-    "httomo-backends",
+    "pillow",
+    "httomo-backends>=2.0.0",
     "loguru",
     "mpi4py",
     "pyyaml",

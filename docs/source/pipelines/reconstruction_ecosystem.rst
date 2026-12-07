@@ -118,6 +118,27 @@ Use this pathway for a CPU-only system, a small reconstruction, or when a
 TomoPy algorithm is specifically required. See the ``tomopy_gridrec`` entry
 in :ref:`choose_pipeline` for a complete CPU example.
 
+Padding and iterative reconstruction
+------------------------------------
+
+The ``detector_pad`` option belongs to the HTTomolibGPU pipeline API. ``false``
+disables padding, ``true`` calculates it automatically, and an integer specifies
+pixels per detector side. HTTomo forwards this value unchanged so memory planning
+and execution use the same padding. The resolved value is recorded once in
+``debug.log`` on rank zero.
+
+When iterative reconstruction uses detector padding, HTTomolibGPU reconstructs
+on an expanded working grid and centrally crops the result to the requested
+output size. ``recon_size`` describes that returned image size. The
+``httomo-backends`` memory estimators account for the working grid and solver
+buffers; reducing only the requested output size may therefore leave the peak
+memory requirement unchanged.
+
+FISTA and OSEM support ordered subsets; ADMM uses all views. Pipeline options
+such as ``regularisation_type`` and ``regularisation_parameter`` are interpreted
+by HTTomolibGPU, which constructs ToMoBAR's regularisation settings. Use the
+current method templates for supported parameter names and defaults.
+
 Choosing and troubleshooting a pathway
 ---------------------------------------
 

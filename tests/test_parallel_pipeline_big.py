@@ -221,14 +221,17 @@ def test_parallel_pipe_LPRec3d_tomobar_i12_119647_preview(
         method=[
             "standard_tomo",
             "remove_all_stripe",
+            "LPRec3d_tomobar",
         ],
         key=[
             "preview",
             "normalize",
+            "recon_mask_radius",
         ],
         value=[
             {"detector_y": {"start": 900, "stop": 1200}},
             True,
+            0.9,
         ],
     )
 

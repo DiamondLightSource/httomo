@@ -7,7 +7,7 @@ Use the Python, NumPy and CuPy versions declared by the installed HTTomo
 release. These packages affect the runtime interface and should not be upgraded
 independently without testing the complete environment.
 
-.. list-table:: HTTomo 3.x runtime requirements
+.. list-table:: Current and historical runtime requirements
    :header-rows: 1
    :widths: 18 20 22 20 20
 
@@ -16,6 +16,11 @@ independently without testing the complete environment.
      - NumPy
      - CuPy
      - Pipeline archive
+   * - Current development branch
+     - 3.12 or later
+     - >=2.4,<3
+     - >=14.2
+     - Current generated examples
    * - 3.3.2
      - 3.12 or later
      - 2.4.x
@@ -45,9 +50,10 @@ supported by the installed NVIDIA driver.
 Backend packages
 ----------------
 
-HTTomo deliberately does not pin HTTomolib, HTTomolibGPU, TomoBAR or
-``httomo-backends`` to one version. Their interfaces and metadata evolve
-together, so treat them as one tested environment:
+HTTomo does not pin every companion package to one exact version. Minimum
+requirements alone do not guarantee API compatibility: processing-library
+interfaces, backend metadata and generated templates evolve together. Treat
+them as one tested environment:
 
 * use :ref:`versioned_downloads` for templates and pipelines matching a tagged
   HTTomo release;
@@ -62,6 +68,13 @@ pinned in ``docs/source/doc-pip-requirements.txt`` to generate the complete
 pipeline examples. The current method reference is published separately by
 ``httomo-backends``. Neither resource is a universal runtime compatibility
 guarantee.
+
+The current documentation examples use ``httomo-backends==2.0.0``. GPU
+reconstruction requires the refactored ToMoBAR >=2026.4.0, ASTRA >=2.5 and a
+compatible HTTomolibGPU release. ToMoBAR 2026.4 removes older reconstruction
+classes and parameter-dictionary APIs; standalone ToMoBAR scripts need migration.
+HTTomo pipelines continue to call the public ``httomolibgpu`` functions, using
+their YAML parameters rather than ToMoBAR's Python settings objects.
 
 Release information
 -------------------

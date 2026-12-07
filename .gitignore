@@ -50,3 +50,7 @@ cufile.log
 
 # Sphinx generated API docs
 docs/source/developers/generated/
+
+# Pipelines generated from httomo-backends; retain the tutorial source.
+/docs/source/pipelines_full/*.yaml
+!/docs/source/pipelines_full/distortion_correction_data.yaml
