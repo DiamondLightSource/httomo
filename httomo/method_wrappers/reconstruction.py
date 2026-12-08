@@ -40,6 +40,20 @@ class ReconstructionWrapper(GenericMethodWrapper):
         # integers so execution uses exactly the options seen by its estimator.
         return super()._build_kwargs(updated_params, dataset)
 
+    def _process_return_type(self, ret: Any, input_block: T) -> T:
+        if (
+            self.module_path == "httomolibgpu.recon.algorithm"
+            and self.method_name == "iterative_alignment"
+        ):
+            if not isinstance(ret, tuple) or len(ret) not in (2, 3):
+                raise ValueError(
+                    "iterative_alignment must return (volume, shifts[, diagnostics])"
+                )
+            # Use alignment as reconstruction only. Shifts/diagnostics are not
+            # propagated as HTTomo side outputs.
+            ret = ret[0]
+        return super()._process_return_type(ret, input_block)
+
     def _calculate_max_slices_iterative(
         self,
         data_dtype: np.dtype,
